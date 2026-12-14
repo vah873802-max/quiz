@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>क्विज़</title>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--ink:#14213d;--line:#c9d3e3;--ok:#dcf5e3;--okl:#1f8a4c;--no:#fde2e1;--nol:#c0392b;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1828;--card:#1a263b;--ink:#e8eef8;--line:#34445f;--ok:#173d2a;--okl:#53c983;--no:#46232a;--nol:#f0837a;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans Devanagari",system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--card);border-bottom:3px solid var(--ink);padding:10px 16px}
+h1{font-size:19px;margin:0}
+main{max-width:680px;margin:auto;padding:12px}
+section{background:var(--card);border-radius:10px;padding:14px;margin-bottom:14px}
+p{margin:0 0 10px;white-space:pre-line}
+.q{font-weight:700}
+button{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px}
+button:focus-visible{outline:3px solid var(--ink)}
+button.ok{background:var(--ok);border-color:var(--okl)}
+button.no{background:var(--no);border-color:var(--nol)}
+.e{margin:10px 0 0}
+</style>
+</head>
+<body>
+<header><h1 id="t">क्विज़ खुल रहा है…</h1><div id="s"></div></header>
+<main id="m"></main>
+<script>
+const file = new URLSearchParams(location.search).get("ch") || "";
+const el = (tag, text, cls) => { const x = document.createElement(tag); x.textContent = text; if (cls) x.className = cls; return x; };
+let done = 0, right = 0;
+
+function show(d) {
+  document.title = t.textContent = d.chapter;
+  const total = d.questions.length;
+  const score = () => s.textContent = `हल किए ${done}/${total} | सही ${right}`;
+  score();
+  d.questions.forEach((q, i) => {
+    const box = el("section", "");
+    box.append(el("p", `प्र.${i + 1}: ${q.q}`, "q"));
+    const buttons = q.o.map((o, n) => {
+      const b = el("button", o);
+      b.onclick = () => {
+        if (box.dataset.done) return;
+        box.dataset.done = 1;
+        done++;
+        if (n === q.a - 1) right++; else b.className = "no";
+        buttons[q.a - 1].className = "ok";
+        buttons[q.a - 1].textContent += " ✓";
+        if (q.e) box.append(el("p", "💡 " + q.e, "e"));
+        score();
+      };
+      return b;
+    });
+    box.append(...buttons);
+    m.append(box);
+  });
+  const again = el("button", "सारे सवाल दोबारा हल करें");
+  again.onclick = () => location.reload();
+  m.append(again);
+}
+
+if (!/^[\w-]+\.json$/.test(file)) t.textContent = "ग्रुप में दिए गए क्विज़ बटन से खोलें।";
+else fetch(file, { cache: "no-store" })
+  .then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(show)
+  .catch(() => t.textContent = "क्विज़ नहीं खुला। इंटरनेट जाँचकर दोबारा खोलें।");
+</script>
+</body>
+</html>
